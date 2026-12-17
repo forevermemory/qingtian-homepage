@@ -1,23 +1,124 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>晴天</title>
+<title>晴天 · 美股财务筛选小工具</title>
+<meta name="description" content="A free educational US-stock financial screening tool: filter by ROE, free cash flow and leverage.">
 <style>
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(to bottom,#4aa3e8 0%,#8ec9f5 55%,#dff2ff 100%);color:#14406b;overflow:hidden}
-.sun{position:fixed;top:8vh;right:10vw;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,#fff6c9 0%,#ffd94d 70%);box-shadow:0 0 60px 30px rgba(255,217,77,.55)}
-.cloud{position:fixed;background:#fff;border-radius:999px;opacity:.92}
-.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
-.c1{top:16vh;left:8vw;width:180px;height:52px}.c1::before{width:80px;height:80px;top:-42px;left:28px}.c1::after{width:60px;height:60px;top:-30px;right:24px}
-.c2{top:30vh;right:16vw;width:140px;height:42px;opacity:.8}.c2::before{width:62px;height:62px;top:-32px;left:22px}.c2::after{width:46px;height:46px;top:-22px;right:18px}
-main{text-align:center;padding:24px;position:relative}
-h1{font-size:3rem;margin:0 0 12px;letter-spacing:.2em}
-p{font-size:1.1rem;margin:6px 0}
+  :root{--sky:#eaf5ff;--ink:#17324a;--muted:#5b7488;--accent:#f5a623;--blue:#2b7cd3;--card:#fff;--line:#d8e8f5}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif;color:var(--ink);
+       background:linear-gradient(180deg,#bfe3ff 0,#eaf5ff 240px,#f7fbff 100%);min-height:100vh}
+  .wrap{max-width:880px;margin:0 auto;padding:40px 20px 56px}
+  .sun{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a8,#f5a623);
+       box-shadow:0 0 0 14px rgba(245,166,35,.18),0 0 44px rgba(245,166,35,.45);margin-bottom:18px}
+  h1{font-size:32px;margin:0 0 6px}
+  .sub{color:var(--muted);margin:0 0 4px;font-size:16px}
+  .en{color:var(--muted);font-size:13px;margin:0 0 28px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;
+        box-shadow:0 8px 28px rgba(43,124,211,.08)}
+  .controls{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:end;margin-bottom:18px}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  input[type=number]{width:110px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;font-size:15px}
+  .check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);padding-bottom:10px}
+  .check label{margin:0;font-size:14px;color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left;font-weight:600}
+  th{color:var(--muted);font-weight:500;font-size:12.5px}
+  .neg{color:#c0392b}.pos{color:#1e8449}
+  .count{color:var(--muted);font-size:13px;margin:14px 0 0}
+  .note{margin-top:22px;color:var(--muted);font-size:13px;line-height:1.7}
+  .scroll{overflow-x:auto}
+  footer{margin-top:34px;color:var(--muted);font-size:13px;text-align:center}
 </style>
 </head>
 <body>
-<div class="sun"></div><div class="cloud c1"></div><div class="cloud c2"></div>
-<main><h1>晴天</h1><p>晴天 · qingtian.loc.cc</p><p>一个小小的 web 服务，正在路上。</p></main>
+<div class="wrap">
+  <div class="sun" aria-hidden="true"></div>
+  <h1>晴天 · 美股财务筛选</h1>
+  <p class="sub">按 ROE、自由现金流和杠杆，快速筛一遍公司财务质量。</p>
+  <p class="en">Qingtian — a free educational US-stock financial screener. Filter by return on equity, free cash flow and leverage.</p>
+
+  <div class="card">
+    <div class="controls">
+      <div>
+        <label for="minRoe">最低 ROE（%）</label>
+        <input id="minRoe" type="number" value="10" step="1">
+      </div>
+      <div>
+        <label for="maxDe">最高负债 / 权益</label>
+        <input id="maxDe" type="number" placeholder="不限" step="0.1" min="0">
+      </div>
+      <div class="check">
+        <input id="posFcf" type="checkbox" checked>
+        <label for="posFcf">只看自由现金流为正</label>
+      </div>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr>
+          <th>代码</th><th>ROE</th><th>自由现金流</th><th>FCF 率</th><th>负债 / 权益</th><th>净利润</th><th>营收</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="count" id="count"></p>
+  </div>
+
+  <p class="note">
+    指标说明：ROE = 净利润 ÷ 股东权益；自由现金流 = 经营现金流 − 资本开支；FCF 率 = 自由现金流 ÷ 营收。
+    当前页面使用<strong>虚构示例数据</strong>（AAA、BBB…，金额单位：千美元）演示筛选逻辑，真实财报数据接入中。
+    本站为教育工具，不构成投资建议。Demo data is fictional; this is an educational tool, not investment advice.
+  </p>
+  <footer>晴天 · qingtian.loc.cc</footer>
+</div>
+<script>
+  // Fictional sample data, same set as the Python screener (amounts in $ thousands).
+  const companies = [
+    {ticker:"AAA", revenue:100000, netIncome:18000, equity:60000, ocf:24000, capex:6000,  debt:20000},
+    {ticker:"BBB", revenue:50000,  netIncome:4000,  equity:50000, ocf:9000,  capex:3000,  debt:45000},
+    {ticker:"CCC", revenue:80000,  netIncome:16000, equity:40000, ocf:15000, capex:18000, debt:10000},
+    {ticker:"DDD", revenue:120000, netIncome:30000, equity:90000, ocf:42000, capex:10000, debt:30000},
+    {ticker:"EEE", revenue:30000,  netIncome:-2000, equity:20000, ocf:1000,  capex:4000,  debt:5000},
+    {ticker:"FFF", revenue:60000,  netIncome:9000,  equity:30000, ocf:14000, capex:5000,  debt:60000}
+  ].map(c => ({...c,
+    roe: c.netIncome / c.equity,
+    fcf: c.ocf - c.capex,
+    fcfMargin: (c.ocf - c.capex) / c.revenue,
+    de: c.debt / c.equity
+  }));
+
+  const pct = x => (x * 100).toFixed(1) + "%";
+  const money = x => x.toLocaleString("en-US");
+  const cls = x => x < 0 ? "neg" : "pos";
+
+  function render() {
+    const minRoe = parseFloat(document.getElementById("minRoe").value);
+    const maxDeRaw = document.getElementById("maxDe").value;
+    const maxDe = maxDeRaw === "" ? null : parseFloat(maxDeRaw);
+    const posFcf = document.getElementById("posFcf").checked;
+
+    const hits = companies
+      .filter(c => (isNaN(minRoe) || c.roe * 100 >= minRoe)
+                && (!posFcf || c.fcf > 0)
+                && (maxDe === null || isNaN(maxDe) || c.de <= maxDe))
+      .sort((a, b) => b.roe - a.roe);
+
+    document.getElementById("rows").innerHTML = hits.map(c =>
+      `<tr><td>${c.ticker}</td><td class="${cls(c.roe)}">${pct(c.roe)}</td>` +
+      `<td class="${cls(c.fcf)}">${money(c.fcf)}</td><td class="${cls(c.fcfMargin)}">${pct(c.fcfMargin)}</td>` +
+      `<td>${c.de.toFixed(2)}</td><td class="${cls(c.netIncome)}">${money(c.netIncome)}</td>` +
+      `<td>${money(c.revenue)}</td></tr>`
+    ).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted)">没有符合条件的公司，试试放宽条件</td></tr>`;
+
+    document.getElementById("count").textContent =
+      `共 ${companies.length} 家示例公司，筛出 ${hits.length} 家，按 ROE 从高到低排。`;
+  }
+  ["minRoe", "maxDe", "posFcf"].forEach(id =>
+    document.getElementById(id).addEventListener("input", render));
+  render();
+</script>
 </body>
 </html>
